@@ -244,6 +244,9 @@ async def upload_listings(
         "The properties, each with name, lat, lon and reference."))],
     ctx: Context,
     name: Annotated[str, Field(max_length=200, description="A name for this upload.")] = "",
+    folder_id: Annotated[int | None, Field(ge=1, description=(
+        "One of the account's folders, from list_folders, for the plots. "
+        "Left out, the upload makes a folder of its own."))] = None,
 ) -> str:
     """Send an estate agent's listings to RuralCheck. Professional plan.
 
@@ -257,7 +260,7 @@ async def upload_listings(
     runs at a time on an account.
     """
     items = [x.model_dump() for x in listings]
-    return await _call(ctx, lambda api: api.send_listings(items, name))
+    return await _call(ctx, lambda api: api.send_listings(items, name, folder_id))
 
 
 @mcp.tool(title="Upload progress", annotations=READ_ONLY, structured_output=False)

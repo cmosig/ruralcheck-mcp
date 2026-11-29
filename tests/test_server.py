@@ -217,6 +217,10 @@ def test_listings_are_sent_and_followed():
     sent = json.loads(seen[0].content)
     assert sent["name"] == "May" and sent["listings"][1] == {
         "name": "Plot", "lat": None, "lon": None, "reference": "C-2"}
+    assert "folder_id" not in sent
+    err, out = run(call(transport, "upload_listings", {"folder_id": 31, "listings": [
+        {"name": "Finca", "lat": 36.6, "lon": -4.7}]}))
+    assert not err and json.loads(seen[1].content)["folder_id"] == 31
     err, out = run(call(transport, "get_listing_upload", {"upload_id": 3}))
     assert not err and out["listings"][1]["note"] == "No position given."
     err, out = run(call(transport, "list_listing_uploads", {}))
