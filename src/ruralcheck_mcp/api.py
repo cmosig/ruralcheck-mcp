@@ -161,10 +161,13 @@ class RuralCheck:
     # Listing uploads: a Professional account's listings, each run as a full report
     # with a saved plot and a share link, one after another on the server.
 
-    async def send_listings(self, listings: list[dict], name: str = "") -> dict:
+    async def send_listings(self, listings: list[dict], name: str = "",
+                            folder_id: int | None = None) -> dict:
         payload: dict[str, Any] = {"listings": listings}
         if name:
             payload["name"] = name
+        if folder_id is not None:
+            payload["folder_id"] = int(folder_id)
         return (await self._call("POST", "/api/v1/listings", json=payload, ok=(202,)))[1]
 
     async def listing_upload(self, upload_id: int) -> dict:
