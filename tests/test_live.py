@@ -127,6 +127,11 @@ def test_listings_go_in_and_come_back_with_their_reasons():
     assert notes["LIVE-1"] == ("not_run", "No position given.")
     assert notes["LIVE-2"][0] == "not_run" and notes["LIVE-2"][1]
     assert up["id"] in [u["id"] for u in uploads["uploads"]]
+    # Listings not run carry no card; the upload says which card it hands out.
+    assert all(x["card"] is None for x in got["listings"]) and got["card"]["checks"]
+    (e4, kinds), = calls(("list_card_layouts", {}))
+    assert not e4 and kinds["default"] and {x["id"] for x in kinds["checks"]} >= set(kinds["default"])
+    assert "sales" not in {x["id"] for x in kinds["checks"]}
 
 
 def test_a_plot_is_kept_filed_trashed_and_restored():

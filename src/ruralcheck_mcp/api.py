@@ -161,10 +161,13 @@ class RuralCheck:
     # Listing uploads: a Professional account's listings, each run as a full report
     # with a saved plot and a share link, one after another on the server.
 
-    async def send_listings(self, listings: list[dict], name: str = "") -> dict:
+    async def send_listings(self, listings: list[dict], name: str = "",
+                            card: dict | None = None) -> dict:
         payload: dict[str, Any] = {"listings": listings}
         if name:
             payload["name"] = name
+        if card:
+            payload["card"] = card
         return (await self._call("POST", "/api/v1/listings", json=payload, ok=(202,)))[1]
 
     async def listing_upload(self, upload_id: int) -> dict:
@@ -173,6 +176,9 @@ class RuralCheck:
 
     async def listing_uploads(self) -> dict:
         return (await self._call("GET", "/api/v1/listings"))[1]
+
+    async def card_layouts(self) -> dict:
+        return (await self._call("GET", "/api/v1/card-layouts"))[1]
 
 
 def _id(value: Any, what: str) -> int:
