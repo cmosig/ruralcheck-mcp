@@ -233,11 +233,11 @@ def test_the_website_card_is_chosen_with_the_upload():
     one = [{"lat": 36.6, "lon": -4.7}]
     run(call(transport, "upload_listings", {"listings": one, "card_layout": "Farmhouses"}))
     run(call(transport, "upload_listings", {"listings": one, "card_checks": ["view", "noise"],
-                                            "card_hide": ["map"]}))
+                                            "card_hide": ["map"], "card_form": "extended"}))
     run(call(transport, "upload_listings", {"listings": one}))
     sent = [json.loads(r.content) for r in seen]
     assert sent[0]["card"] == {"layout": "Farmhouses"}
-    assert sent[1]["card"] == {"checks": ["view", "noise"], "hide": ["map"]}
+    assert sent[1]["card"] == {"checks": ["view", "noise"], "hide": ["map"], "form": "extended"}
     assert "card" not in sent[2]
     err, out = run(call(transport, "list_card_layouts", {}))
     assert not err and out["layouts"][0]["name"] == "Farmhouses"

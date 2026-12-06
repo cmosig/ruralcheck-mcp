@@ -51,7 +51,7 @@ website.
 | `analyse_plot` | Runs the checks you name for one point and returns the results. |
 | `get_report` | Fetches a report that took longer than one tool call waits. |
 | `sample_report` | A real full report for 4 ha of land in the Dordogne valley, to see what each check returns. |
-| `upload_listings` | Professional plan. Sends an agent's listings: each becomes a saved plot with a full report, a share link and the code of a website card for the listing page, run one after another. `card_layout` names a saved layout, or `card_checks` and `card_hide` choose the lines. |
+| `upload_listings` | Professional plan. Sends an agent's listings: each becomes a saved plot with a full report, a share link and the code of a website card for the listing page, run one after another. `card_layout` names a saved layout, or `card_checks` and `card_hide` choose the lines, and `card_form` compact or extended lines. |
 | `get_listing_upload` | An upload's progress: each listing's status, its share link, or why it was not run. |
 | `list_listing_uploads` | The account's uploads and how far each has got. |
 | `list_card_layouts` | Professional plan. What a website card can show, the default card and the layouts saved on the account. |

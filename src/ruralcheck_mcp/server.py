@@ -251,13 +251,16 @@ async def upload_listings(
         "Or the card's lines, as ids from list_card_layouts."))] = None,
     card_hide: Annotated[list[str] | None, Field(max_length=10, description=(
         "Parts of the card to leave off: name, map, place."))] = None,
+    card_form: Annotated[str, Field(max_length=40, description=(
+        "How much each line says: compact or extended."))] = "",
 ) -> str:
     """Send an estate agent's listings to RuralCheck. Professional plan.
 
     Each listing becomes a saved plot with a full report, a share link the agent
     can put in the listing, and a website card: the code of a small card for the
     listing page, with the lines of the layout named in card_layout, or of
-    card_checks, or the default card when neither is given. Reports run one after another on the server,
+    card_checks, or the default card when neither is given. card_form chooses
+    compact lines or extended ones that say what each figure counts. Reports run one after another on the server,
     about half a minute each, and wait for anyone using the site, so this returns
     at once with the upload's id. Follow it with get_listing_upload. Up to 100
     listings run from one upload. A listing that is not run comes back with the
@@ -268,7 +271,8 @@ async def upload_listings(
     items = [x.model_dump() for x in listings]
     card = ({"layout": card_layout} if card_layout else {}) \
         | ({"checks": card_checks} if card_checks else {}) \
-        | ({"hide": card_hide} if card_hide else {})
+        | ({"hide": card_hide} if card_hide else {}) \
+        | ({"form": card_form} if card_form else {})
     return await _call(ctx, lambda api: api.send_listings(items, name, card or None))
 
 
