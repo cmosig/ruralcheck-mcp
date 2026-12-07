@@ -44,8 +44,9 @@ plan runs every check. An account can start one new report a minute, so ask for
 every check a question needs in one analyse_plot call.
 
 An estate agent on the Professional plan can send their listings with
-upload_listings: each becomes a saved plot with a full report and a share link,
-run one after another. Follow the upload with get_listing_upload.
+upload_listings: each becomes a saved plot with a full report, a share link and
+the code of a website card for the listing page, run one after another. Follow the
+upload with get_listing_upload. list_card_layouts says what a card can show.
 
 {CLAIM} A report is not a land survey, a valuation or legal advice. Pass
 on the notes each check carries about what its figure cannot show.
@@ -244,11 +245,22 @@ async def upload_listings(
         "The properties, each with name, lat, lon and reference."))],
     ctx: Context,
     name: Annotated[str, Field(max_length=200, description="A name for this upload.")] = "",
+    card_layout: Annotated[str, Field(max_length=200, description=(
+        "A website card layout saved on the account, by its name."))] = "",
+    card_checks: Annotated[list[str] | None, Field(max_length=100, description=(
+        "Or the card's lines, as ids from list_card_layouts."))] = None,
+    card_hide: Annotated[list[str] | None, Field(max_length=10, description=(
+        "Parts of the card to leave off: name, map, place."))] = None,
+    card_form: Annotated[str, Field(max_length=40, description=(
+        "How much each line says: compact or extended."))] = "",
 ) -> str:
     """Send an estate agent's listings to RuralCheck. Professional plan.
 
-    Each listing becomes a saved plot with a full report and a share link the
-    agent can put in the listing. Reports run one after another on the server,
+    Each listing becomes a saved plot with a full report, a share link the agent
+    can put in the listing, and a website card: the code of a small card for the
+    listing page, with the lines of the layout named in card_layout, or of
+    card_checks, or the default card when neither is given. card_form chooses
+    compact lines or extended ones that say what each figure counts. Reports run one after another on the server,
     about half a minute each, and wait for anyone using the site, so this returns
     at once with the upload's id. Follow it with get_listing_upload. Up to 100
     listings run from one upload. A listing that is not run comes back with the
@@ -257,7 +269,11 @@ async def upload_listings(
     runs at a time on an account.
     """
     items = [x.model_dump() for x in listings]
-    return await _call(ctx, lambda api: api.send_listings(items, name))
+    card = ({"layout": card_layout} if card_layout else {}) \
+        | ({"checks": card_checks} if card_checks else {}) \
+        | ({"hide": card_hide} if card_hide else {}) \
+        | ({"form": card_form} if card_form else {})
+    return await _call(ctx, lambda api: api.send_listings(items, name, card or None))
 
 
 @mcp.tool(title="Upload progress", annotations=READ_ONLY, structured_output=False)
@@ -265,9 +281,10 @@ async def get_listing_upload(
     upload_id: Annotated[int, Field(ge=1, description="The id upload_listings returned.")],
     ctx: Context,
 ) -> str:
-    """An upload's progress: for each listing its status, its share link once its
-    report is done, or the reason it was not run. `status` is "done" when nothing
-    is left to run.
+    """An upload's progress: for each listing its status, its share link and its
+    website card once its report is done, or the reason it was not run. The card
+    holds its url, its height and the code to paste into the listing page.
+    `status` is "done" when nothing is left to run.
     """
     return await _call(ctx, lambda api: api.listing_upload(upload_id))
 
@@ -276,6 +293,14 @@ async def get_listing_upload(
 async def list_listing_uploads(ctx: Context) -> str:
     """The account's listing uploads, newest first, with how far each has got."""
     return await _call(ctx, lambda api: api.listing_uploads())
+
+
+@mcp.tool(title="Card layouts", annotations=READ_ONLY, structured_output=False)
+async def list_card_layouts(ctx: Context) -> str:
+    """What a website card for a listing page can show: its lines, the parts that
+    can be left off, the default card and the layouts saved on the account.
+    Professional plan."""
+    return await _call(ctx, lambda api: api.card_layouts())
 
 
 # ---------------------------------------------------------- Plots (Analyse land)

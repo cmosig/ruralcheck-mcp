@@ -80,7 +80,8 @@ def test_tools_are_listed_with_honest_hints():
     tools = run(go())
     assert set(tools) == {"find_place", "check_coverage", "list_checks",
                           "analyse_plot", "get_report", "sample_report",
-                          "upload_listings", "get_listing_upload", "list_listing_uploads"} | PLOT_TOOLS
+                          "upload_listings", "get_listing_upload", "list_listing_uploads",
+                          "list_card_layouts"} | PLOT_TOOLS
     # These start work on the server or change something, so they must not claim
     # to be read-only.
     starts = WRITES | {"upload_listings"}
@@ -184,6 +185,7 @@ def test_every_tool_needs_a_key_and_says_so():
             "analyse_plot": {"lat": 48.0, "lon": 8.2}, "get_report": {"report_id": "abc123"},
             "sample_report": {}, "upload_listings": {"listings": [{"lat": 36.6, "lon": -4.7}]},
             "get_listing_upload": {"upload_id": 3}, "list_listing_uploads": {},
+            "list_card_layouts": {},
             "list_plots": {}, "get_plot": {"plot_id": 1},
             "save_plot": {"report_id": "abc123"}, "update_plot": {"plot_id": 1, "name": "x"},
             "file_plot": {"plot_id": 1, "folder_id": 2}, "delete_plot": {"plot_id": 1},
@@ -221,6 +223,24 @@ def test_listings_are_sent_and_followed():
     assert not err and out["listings"][1]["note"] == "No position given."
     err, out = run(call(transport, "list_listing_uploads", {}))
     assert not err and out["uploads"][0]["id"] == 3
+
+
+def test_the_website_card_is_chosen_with_the_upload():
+    layouts = {"checks": [{"id": "view", "name": "View"}], "parts": [{"id": "map", "name": "Map"}],
+               "default": ["view"], "layouts": [{"name": "Farmhouses", "checks": ["view"], "hide": []}]}
+    transport, seen = fake_api({("POST", "/api/v1/listings"): (202, UPLOAD),
+                                ("GET", "/api/v1/card-layouts"): (200, layouts)})
+    one = [{"lat": 36.6, "lon": -4.7}]
+    run(call(transport, "upload_listings", {"listings": one, "card_layout": "Farmhouses"}))
+    run(call(transport, "upload_listings", {"listings": one, "card_checks": ["view", "noise"],
+                                            "card_hide": ["map"], "card_form": "extended"}))
+    run(call(transport, "upload_listings", {"listings": one}))
+    sent = [json.loads(r.content) for r in seen]
+    assert sent[0]["card"] == {"layout": "Farmhouses"}
+    assert sent[1]["card"] == {"checks": ["view", "noise"], "hide": ["map"], "form": "extended"}
+    assert "card" not in sent[2]
+    err, out = run(call(transport, "list_card_layouts", {}))
+    assert not err and out["layouts"][0]["name"] == "Farmhouses"
 
 
 def test_a_second_upload_or_the_wrong_plan_is_told_why():
