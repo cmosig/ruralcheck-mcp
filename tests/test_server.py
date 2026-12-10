@@ -117,6 +117,29 @@ def test_report_finished_in_one_call():
     assert seen[0].url.params["drawing"] == "false"
 
 
+def test_more_parcels_and_outlines_are_sent_as_the_area():
+    transport, seen = fake_api({("POST", "/api/v1/reports"): (200, DONE)})
+    err, _ = run(call(transport, "analyse_plot", {"lat": 48.0, "lon": 8.2, "parcels": [[8.201, 48.0]]}))
+    assert not err
+    # The plot at the point is one of the parcels, as on the map.
+    assert json.loads(seen[0].content)["area"] == {"parcels": [[8.2, 48.0], [8.201, 48.0]], "drawn": []}
+    ring = [[8.2, 48.0], [8.201, 48.0], [8.201, 48.001]]
+    err, _ = run(call(transport, "analyse_plot", {"lat": 48.0, "lon": 8.2, "outlines": [ring]}))
+    assert not err
+    assert json.loads(seen[1].content)["area"] == {"parcels": [], "drawn": [ring]}
+    # Without either, nothing changes.
+    run(call(transport, "analyse_plot", {"lat": 48.0, "lon": 8.2}))
+    assert "area" not in json.loads(seen[2].content)
+
+
+def test_an_outline_past_its_limits_never_reaches_the_api():
+    transport, seen = fake_api({("POST", "/api/v1/reports"): (200, DONE)})
+    err, _ = run(call(transport, "analyse_plot", {"lat": 48.0, "lon": 8.2, "outlines": [[[8.2, 48.0], [8.3, 48.0]]]}))
+    assert err and not seen
+    err, _ = run(call(transport, "analyse_plot", {"lat": 48.0, "lon": 8.2, "parcels": [[120.0, 10.0]]}))
+    assert err and not seen
+
+
 def test_report_still_running_is_polled_to_the_end():
     polls = iter([{"id": "abc123", "status": "running", "progress": 0.5}, DONE])
     transport, seen = fake_api({
