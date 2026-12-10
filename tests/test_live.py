@@ -92,6 +92,20 @@ def test_the_contract_holds():
     assert e7 and "no_such_check" in bad
 
 
+def test_a_report_covers_the_parcels_added_to_it():
+    """ruralcheck #782: a neighbouring parcel named by a point inside it is analysed
+    with the plot at the point, and the result says what the area was."""
+    spaced()
+    tremolat, neighbour = {"lat": 44.86607, "lon": 0.85782}, [0.8592127, 44.8649721]
+    ((err, report),) = calls(("analyse_plot", {**tremolat, "checks": ["flood"], "parcels": [neighbour]}))
+    started()
+    assert not err, report
+    area = report["results"].get("area") or {}
+    assert len(area.get("pieces") or []) == 2, area
+    assert area["area_m2"] > 100_000, area
+    assert "share_pct" in json.dumps(report["results"]["flood"])
+
+
 def test_find_place_finds_regions_and_postcodes():
     """A region and a postcode are areas: they carry their extent and say whether
     reports are made there (cmosig/ruralcheck, the search's areas)."""

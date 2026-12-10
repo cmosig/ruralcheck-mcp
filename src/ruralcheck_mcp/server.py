@@ -141,6 +141,19 @@ NO_KEY = ("RuralCheck needs an account. Set RURALCHECK_API_KEY to a key from the
 CHECKS = Annotated[list[str] | None, Field(
     description="Check names from list_checks, e.g. ['flood', 'noise', 'sun']. "
                 "Omit for every check the account's plan includes.")]
+# The area a report covers (ruralcheck #782). The site checks every rule and limit
+# (its docs/area.md); these only keep a request to a size the site would take.
+POINT = tuple[Annotated[float, Field(ge=-32, le=45)], Annotated[float, Field(ge=27, le=72)]]
+PARCELS = Annotated[list[POINT] | None, Field(
+    max_length=100,
+    description="More land-register parcels to analyse with the plot, each as one "
+                "[lon, lat] point inside it. They must touch the plot or each other, or "
+                "lie within 8 m. Up to 150 ha in all. Needs a paid plan.")]
+OUTLINES = Annotated[list[Annotated[list[POINT], Field(min_length=3, max_length=401)]] | None, Field(
+    max_length=12,
+    description="Outlines to analyse, each a list of [lon, lat] corners in order. Alone "
+                "they are the area; with parcels they are joined under the same rules. "
+                "Needs a paid plan.")]
 
 
 @mcp.tool(title="Find a place", annotations=READ_ONLY, structured_output=False)
@@ -179,8 +192,14 @@ async def list_checks(ctx: Context) -> str:
 
 
 @mcp.tool(title="Analyse a plot", annotations=STARTS, structured_output=False)
-async def analyse_plot(lat: LAT, lon: LON, ctx: Context, checks: CHECKS = None) -> str:
+async def analyse_plot(lat: LAT, lon: LON, ctx: Context, checks: CHECKS = None,
+                       parcels: PARCELS = None, outlines: OUTLINES = None) -> str:
     """Analyse a plot of rural land in Europe and return the result of each check.
+
+    On a paid plan the report covers the land-register parcel at the point, and
+    `parcels` adds the neighbouring parcels to it. `outlines` alone analyses the
+    outlines instead, which also works where no land register is held; with
+    `parcels` they are added too. The result's `area` says what was analysed.
 
     Checks a chosen one depends on run too and are returned with it. Most answers
     take a few seconds. If one runs longer than this call waits, the answer carries
@@ -194,7 +213,13 @@ async def analyse_plot(lat: LAT, lon: LON, ctx: Context, checks: CHECKS = None) 
     """
     async def run(api: RuralCheck) -> dict:
         deadline = time.monotonic() + WAIT_S
-        status, body = await api.start(lat, lon, checks, wait_s=POLL_S)
+        area = None
+        if parcels or outlines:
+            # With parcels, the plot at the point is one of them, as on the map. An
+            # outline alone is the area, which also works where no register is held.
+            area = {"parcels": [[lon, lat]] + [list(p) for p in parcels] if parcels else [],
+                    "drawn": [[list(p) for p in ring] for ring in outlines or []]}
+        status, body = await api.start(lat, lon, checks, wait_s=POLL_S, area=area)
         if status == 409:
             return {"served": False, "detail": body.get("detail"), "coverage": body.get("coverage")}
         if body.get("status") == "running":

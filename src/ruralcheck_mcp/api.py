@@ -86,11 +86,14 @@ class RuralCheck:
     # Needs a key.
 
     async def start(self, lat: float, lon: float, checks: list[str] | None,
-                    wait_s: int = 0) -> tuple[int, dict]:
-        """Ask for a report: 202 running, 200 finished within `wait_s`, 409 not served."""
+                    wait_s: int = 0, area: dict | None = None) -> tuple[int, dict]:
+        """Ask for a report: 202 running, 200 finished within `wait_s`, 409 not served.
+        `area` is the site's own: parcels by a point inside each, outlines drawn."""
         payload: dict[str, Any] = {"lat": lat, "lon": lon}
         if checks:
             payload["checks"] = checks
+        if area:
+            payload["area"] = area
         return await self._call("POST", "/api/v1/reports", json=payload,
                                 params=_report_params(wait_s),
                                 ok=(200, 202, 409), timeout=wait_s + self.config.timeout_s)
